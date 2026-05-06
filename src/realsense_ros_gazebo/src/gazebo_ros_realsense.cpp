@@ -8,7 +8,8 @@ namespace
 std::string extractCameraName(const std::string & name);
 sensor_msgs::msg::CameraInfo cameraInfo(
   const sensor_msgs::msg::Image & image,
-  float horizontal_fov);
+  float horizontal_fov,
+  float baseline);
 }
 
 namespace gazebo
@@ -110,8 +111,12 @@ void GazeboRosRealsense::OnNewFrame(
   };
 
   // publish to ROS
+  float baseline = 0.0f;
+  if (camera_id == IRED2_CAMERA_NAME) {
+    baseline = 0.05f;
+  }
   auto camera_info_msg =
-    cameraInfo(this->image_msg_, cameras.at(camera_id)->HFOV().Radian());
+    cameraInfo(this->image_msg_, cameras.at(camera_id)->HFOV().Radian(), baseline);
   image_pub->publish(this->image_msg_, camera_info_msg);
 }
 
@@ -237,7 +242,7 @@ void GazeboRosRealsense::OnNewDepthFrame()
 
   // publish to ROS
   auto depth_info_msg =
-    cameraInfo(this->depth_msg_, this->depthCam->HFOV().Radian());
+    cameraInfo(this->depth_msg_, this->depthCam->HFOV().Radian(), 0.0f);
   this->depth_pub_.publish(this->depth_msg_, depth_info_msg);
 
   if (pointCloud_ && this->pointcloud_pub_->get_subscription_count() > 0) {
@@ -276,7 +281,8 @@ std::string extractCameraName(const std::string & name)
 
 sensor_msgs::msg::CameraInfo cameraInfo(
   const sensor_msgs::msg::Image & image,
-  float horizontal_fov)
+  float horizontal_fov,
+  float baseline = 0.0f)
 {
   sensor_msgs::msg::CameraInfo info_msg;
 
@@ -299,7 +305,9 @@ sensor_msgs::msg::CameraInfo cameraInfo(
   info_msg.p[6] = info_msg.k[5];
   info_msg.p[10] = info_msg.k[8];
 
-  //    info_msg.roi.do_rectify = true;
+  if (baseline != 0.0f) {
+    info_msg.p[3] = -focal * baseline;
+  }
 
   return info_msg;
 }

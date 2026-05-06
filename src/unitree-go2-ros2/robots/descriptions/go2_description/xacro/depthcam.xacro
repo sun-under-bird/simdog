@@ -68,35 +68,35 @@
     </joint>
     <link name="${sensor_name}_depth_optical_frame"/>
 
-    <!-- camera left IR joints and links -->
-    <joint name="${sensor_name}_left_ir_joint" type="fixed">
+    <!-- camera infrared1 joints and links -->
+    <joint name="${sensor_name}_infrared1_joint" type="fixed">
       <origin xyz="0 ${d435_cam_depth_to_left_ir_offset} 0" rpy="0 0 0" />
       <parent link="${sensor_name}_depth_frame" />
-      <child link="${sensor_name}_left_ir_frame" />
+      <child link="${sensor_name}_infrared1_frame" />
     </joint>
-    <link name="${sensor_name}_left_ir_frame"/>
+    <link name="${sensor_name}_infrared1_frame"/>
 
-    <joint name="${sensor_name}_left_ir_optical_joint" type="fixed">
+    <joint name="${sensor_name}_infrared1_optical_joint" type="fixed">
       <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
-      <parent link="${sensor_name}_left_ir_frame" />
-      <child link="${sensor_name}_left_ir_optical_frame" />
+      <parent link="${sensor_name}_infrared1_frame" />
+      <child link="${sensor_name}_infrared1_optical_frame" />
     </joint>
-    <link name="${sensor_name}_left_ir_optical_frame"/>
+    <link name="${sensor_name}_infrared1_optical_frame"/>
 
-    <!-- camera right IR joints and links -->
-    <joint name="${sensor_name}_right_ir_joint" type="fixed">
+    <!-- camera infrared2 joints and links -->
+    <joint name="${sensor_name}_infrared2_joint" type="fixed">
       <origin xyz="0 ${d435_cam_depth_to_right_ir_offset} 0" rpy="0 0 0" />
       <parent link="${sensor_name}_depth_frame" />
-      <child link="${sensor_name}_right_ir_frame" />
+      <child link="${sensor_name}_infrared2_frame" />
     </joint>
-    <link name="${sensor_name}_right_ir_frame"/>
+    <link name="${sensor_name}_infrared2_frame"/>
 
-    <joint name="${sensor_name}_right_ir_optical_joint" type="fixed">
+    <joint name="${sensor_name}_infrared2_optical_joint" type="fixed">
       <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
-      <parent link="${sensor_name}_right_ir_frame" />
-      <child link="${sensor_name}_right_ir_optical_frame" />
+      <parent link="${sensor_name}_infrared2_frame" />
+      <child link="${sensor_name}_infrared2_optical_frame" />
     </joint>
-    <link name="${sensor_name}_right_ir_optical_frame"/>
+    <link name="${sensor_name}_infrared2_optical_frame"/>
 
     <!-- camera color joints and links -->
     <joint name="${sensor_name}_color_joint" type="fixed">
@@ -153,8 +153,8 @@
         <camera name="${sensor_name}">
           <horizontal_fov>${85.2*deg_to_rad}</horizontal_fov>
           <image>
-            <width>1280</width>
-            <height>720</height>
+            <width>640</width>
+            <height>480</height>
             <format>L_INT8</format>
           </image>
           <clip>
@@ -168,15 +168,15 @@
           </noise>
         </camera>
         <always_on>1</always_on>
-        <update_rate>90</update_rate>
+        <update_rate>15</update_rate>
         <visualize>0</visualize>
       </sensor>
       <sensor name="${sensor_name}_ired2" type="camera">
         <camera name="${sensor_name}">
           <horizontal_fov>${85.2*deg_to_rad}</horizontal_fov>
           <image>
-            <width>1280</width>
-            <height>720</height>
+            <width>640</width>
+            <height>480</height>
             <format>L_INT8</format>
           </image>
           <clip>
@@ -190,15 +190,15 @@
           </noise>
         </camera>
         <always_on>1</always_on>
-        <update_rate>90</update_rate>
+        <update_rate>15</update_rate>
         <visualize>0</visualize>
       </sensor>
       <sensor name="${sensor_name}_depth" type="depth">
         <camera name="${sensor_name}">
           <horizontal_fov>${85.2*deg_to_rad}</horizontal_fov>
           <image>
-            <width>1280</width>
-            <height>720</height>
+            <width>640</width>
+            <height>480</height>
           </image>
           <clip>
             <near>0.1</near>

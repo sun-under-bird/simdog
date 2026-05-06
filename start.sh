@@ -1,16 +1,34 @@
 #!/bin/bash
 
-# 等待时间（秒）
-WAIT_TIME=8
+set -e
 
-# 启动Gazebo仿真环境 3d_to_2d slamtoolbox
-gnome-terminal -- bash -c "source install/setup.bash && ros2 launch go2_config gazebo_velodyne.launch.py rviz:=false; exec bash"
-# gnome-terminal -- bash -c "source install/setup.bash && ros2 launch pointcloud_to_laserscan pointcloud_to_laserscan_launch.py; exec bash"
-# gnome-terminal -- bash -c "source install/setup.bash && ros2 launch go2_config slam.launch.py; exec bash"   #启动slam_toolbox建图模式，如果需要定位，可以在配置文件里改，然后将导航的amcl注释掉
-# gnome-terminal -- bash -c "source install/setup.bash && ros2 launch go2_config navigate.launch.py; exec bash"  #启动导航 暂时未配好 等待github 更新
+WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WAIT_TIME=10
 
-sleep $WAIT_TIME
+source_if_exists() {
+  if [ -f "$1" ]; then
+    source "$1"
+  fi
+}
 
-gnome-terminal -- bash -c "source install/setup.bash && ros2 launch lio_sam lidar.launch.py; exec bash"
-gnome-terminal -- bash -c "source install/setup.bash && ros2 run teleop_twist_keyboard teleop_twist_keyboard; exec bash"
-gnome-terminal -- bash -c "source install/setup.bash && ros2 launch ndt_relocalization ndt_localization.launch.py; exec bash"
+ROS_SETUP='source_if_exists /opt/ros/humble/setup.bash; source_if_exists "$WORKSPACE_DIR/install/setup.bash"; cd "$WORKSPACE_DIR"'
+
+# 启动 Gazebo + D435i + RTAB-Map + Navigation2。
+gnome-terminal -- bash -lc "
+source_if_exists() { if [ -f \"\$1\" ]; then source \"\$1\"; fi; }
+WORKSPACE_DIR=\"$WORKSPACE_DIR\"
+$ROS_SETUP
+ros2 launch go2_config rtabmap_nav2.launch.py
+exec bash
+"
+
+sleep "$WAIT_TIME"
+
+# 单独打开键盘遥控终端，便于 RTAB-Map 建图时慢速移动机器狗。
+gnome-terminal -- bash -lc "
+source_if_exists() { if [ -f \"\$1\" ]; then source \"\$1\"; fi; }
+WORKSPACE_DIR=\"$WORKSPACE_DIR\"
+$ROS_SETUP
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+exec bash
+"

@@ -37,7 +37,10 @@ StateEstimation::StateEstimation():
                         .allow_undeclared_parameters(true)
                         .automatically_declare_parameters_from_overrides(true)),
     clock_(*this->get_clock()),
-    odometry_(base_, rosTimeToChampTime(clock_.now()))
+    odometry_(base_, rosTimeToChampTime(clock_.now())),
+    x_pos_(0.0),
+    y_pos_(0.0),
+    heading_(0.0)
 {
     last_vel_time_ = clock_.now();
     last_sync_time_ = clock_.now();
@@ -151,7 +154,11 @@ void StateEstimation::publishFootprintToOdom_()
 
     rclcpp::Time current_time = clock_.now();
 
-    double vel_dt = (current_time - last_vel_time_).nanoseconds()/1e-9;
+    double vel_dt = (current_time - last_vel_time_).nanoseconds() * 1e-9;
+    if(vel_dt <= 0.0 || vel_dt > 0.5)
+    {
+        vel_dt = 1.0 / 50.0;
+    }
     last_vel_time_ = current_time;
     //rotate in the z axis
     //https://en.wikipedia.org/wiki/Rotation_matrix

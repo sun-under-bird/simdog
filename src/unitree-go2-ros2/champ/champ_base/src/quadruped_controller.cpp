@@ -28,6 +28,31 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <quadruped_controller.h>
 
+#include <algorithm>
+
+namespace
+{
+float clampToLimit(float value, float limit)
+{
+    if(limit <= 0.0f)
+    {
+        return value;
+    }
+
+    return std::max(-limit, std::min(value, limit));
+}
+
+float approach(float current, float target, float max_delta)
+{
+    if(target > current)
+    {
+        return std::min(current + max_delta, target);
+    }
+
+    return std::max(current - max_delta, target);
+}
+}
+
 champ::PhaseGenerator::Time rosTimeToChampTime(const rclcpp::Time& time)
 {
   return time.nanoseconds() / 1000ul;
@@ -38,9 +63,13 @@ QuadrupedController::QuadrupedController():
                         .allow_undeclared_parameters(true)
                         .automatically_declare_parameters_from_overrides(true)),
     clock_(*this->get_clock()),
+    last_control_time_(clock_.now()),
     body_controller_(base_),
     leg_controller_(base_, rosTimeToChampTime(clock_.now())),
-    kinematics_(base_)
+    kinematics_(base_),
+    accel_lim_linear_x_(0.25),
+    accel_lim_linear_y_(0.18),
+    accel_lim_angular_z_(0.55)
 {
     std::string joint_control_topic = "joint_group_position_controller/command";
     std::string knee_orientation;
@@ -57,6 +86,9 @@ QuadrupedController::QuadrupedController():
     this->get_parameter("gait.stance_depth",           gait_config_.stance_depth);
     this->get_parameter("gait.stance_duration",        gait_config_.stance_duration);
     this->get_parameter("gait.nominal_height",         gait_config_.nominal_height);
+    this->get_parameter("gait.max_linear_acceleration_x",  accel_lim_linear_x_);
+    this->get_parameter("gait.max_linear_acceleration_y",  accel_lim_linear_y_);
+    this->get_parameter("gait.max_angular_acceleration_z", accel_lim_angular_z_);
     this->get_parameter("gait.knee_orientation",       knee_orientation);
     this->get_parameter("publish_foot_contacts",       publish_foot_contacts_);
     this->get_parameter("publish_joint_states",        publish_joint_states_);
@@ -106,7 +138,19 @@ void QuadrupedController::controlLoop_()
 
     body_controller_.poseCommand(target_foot_positions, req_pose_);
 
-    leg_controller_.velocityCommand(target_foot_positions, req_vel_, rosTimeToChampTime(clock_.now()));
+    rclcpp::Time now = clock_.now();
+    double dt = (now - last_control_time_).seconds();
+    if(dt <= 0.0 || dt > 0.5)
+    {
+        dt = 1.0 / 200.0;
+    }
+    last_control_time_ = now;
+
+    req_vel_.linear.x = approach(req_vel_.linear.x, target_vel_.linear.x, accel_lim_linear_x_ * dt);
+    req_vel_.linear.y = approach(req_vel_.linear.y, target_vel_.linear.y, accel_lim_linear_y_ * dt);
+    req_vel_.angular.z = approach(req_vel_.angular.z, target_vel_.angular.z, accel_lim_angular_z_ * dt);
+
+    leg_controller_.velocityCommand(target_foot_positions, req_vel_, rosTimeToChampTime(now));
     kinematics_.inverse(target_joint_positions, target_foot_positions);
 
     publishFootContacts_(foot_contacts);
@@ -115,9 +159,9 @@ void QuadrupedController::controlLoop_()
 
 void QuadrupedController::cmdVelCallback_(const geometry_msgs::msg::Twist::SharedPtr msg)
 {
-    req_vel_.linear.x = msg->linear.x;
-    req_vel_.linear.y = msg->linear.y;
-    req_vel_.angular.z = msg->angular.z;
+    target_vel_.linear.x = clampToLimit(msg->linear.x, gait_config_.max_linear_velocity_x);
+    target_vel_.linear.y = clampToLimit(msg->linear.y, gait_config_.max_linear_velocity_y);
+    target_vel_.angular.z = clampToLimit(msg->angular.z, gait_config_.max_angular_velocity_z);
 }
 
 void QuadrupedController::cmdPoseCallback_(const geometry_msgs::msg::Pose::SharedPtr msg)

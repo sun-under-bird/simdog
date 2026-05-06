@@ -62,8 +62,10 @@ class QuadrupedController: public rclcpp::Node
 
     rclcpp::TimerBase::SharedPtr loop_timer_;
     rclcpp::Clock clock_;
+    rclcpp::Time last_control_time_;
     
     champ::Velocities req_vel_;
+    champ::Velocities target_vel_;
     champ::Pose req_pose_;
 
     champ::GaitConfig gait_config_;
@@ -79,6 +81,10 @@ class QuadrupedController: public rclcpp::Node
     bool publish_joint_states_;
     bool publish_joint_control_;
     bool in_gazebo_;
+
+    double accel_lim_linear_x_;
+    double accel_lim_linear_y_;
+    double accel_lim_angular_z_;
 
     void controlLoop_();
     

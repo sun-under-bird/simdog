@@ -26,6 +26,17 @@ add_definitions(${PCL_DEFINITIONS})
 find_package(ndt_omp_ros2 REQUIRED)
 
 # Add executable
+
+# Qhull compatibility fix for Ubuntu 22.04 / ROS2 Humble
+find_library(QHULL_R_LIBRARY qhull_r REQUIRED)
+
+if(NOT TARGET QHULL::QHULL)
+  add_library(QHULL::QHULL UNKNOWN IMPORTED)
+  set_target_properties(QHULL::QHULL PROPERTIES
+    IMPORTED_LOCATION "${QHULL_R_LIBRARY}"
+  )
+endif()
+
 add_executable(ndt_relocalization_node 
   src/ndt_relocalization_node.cpp
 )

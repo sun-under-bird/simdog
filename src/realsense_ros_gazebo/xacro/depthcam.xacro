@@ -68,35 +68,35 @@
     </joint>
     <link name="${sensor_name}_depth_optical_frame"/>
 
-    <!-- camera left IR joints and links -->
-    <joint name="${sensor_name}_left_ir_joint" type="fixed">
+    <!-- camera infrared1 joints and links -->
+    <joint name="${sensor_name}_infrared1_joint" type="fixed">
       <origin xyz="0 ${d435_cam_depth_to_left_ir_offset} 0" rpy="0 0 0" />
       <parent link="${sensor_name}_depth_frame" />
-      <child link="${sensor_name}_left_ir_frame" />
+      <child link="${sensor_name}_infrared1_frame" />
     </joint>
-    <link name="${sensor_name}_left_ir_frame"/>
+    <link name="${sensor_name}_infrared1_frame"/>
 
-    <joint name="${sensor_name}_left_ir_optical_joint" type="fixed">
+    <joint name="${sensor_name}_infrared1_optical_joint" type="fixed">
       <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
-      <parent link="${sensor_name}_left_ir_frame" />
-      <child link="${sensor_name}_left_ir_optical_frame" />
+      <parent link="${sensor_name}_infrared1_frame" />
+      <child link="${sensor_name}_infrared1_optical_frame" />
     </joint>
-    <link name="${sensor_name}_left_ir_optical_frame"/>
+    <link name="${sensor_name}_infrared1_optical_frame"/>
 
-    <!-- camera right IR joints and links -->
-    <joint name="${sensor_name}_right_ir_joint" type="fixed">
+    <!-- camera infrared2 joints and links -->
+    <joint name="${sensor_name}_infrared2_joint" type="fixed">
       <origin xyz="0 ${d435_cam_depth_to_right_ir_offset} 0" rpy="0 0 0" />
       <parent link="${sensor_name}_depth_frame" />
-      <child link="${sensor_name}_right_ir_frame" />
+      <child link="${sensor_name}_infrared2_frame" />
     </joint>
-    <link name="${sensor_name}_right_ir_frame"/>
+    <link name="${sensor_name}_infrared2_frame"/>
 
-    <joint name="${sensor_name}_right_ir_optical_joint" type="fixed">
+    <joint name="${sensor_name}_infrared2_optical_joint" type="fixed">
       <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
-      <parent link="${sensor_name}_right_ir_frame" />
-      <child link="${sensor_name}_right_ir_optical_frame" />
+      <parent link="${sensor_name}_infrared2_frame" />
+      <child link="${sensor_name}_infrared2_optical_frame" />
     </joint>
-    <link name="${sensor_name}_right_ir_optical_frame"/>
+    <link name="${sensor_name}_infrared2_optical_frame"/>
 
     <!-- camera color joints and links -->
     <joint name="${sensor_name}_color_joint" type="fixed">
@@ -112,6 +112,15 @@
       <child link="${sensor_name}_color_optical_frame" />
     </joint>
     <link name="${sensor_name}_color_optical_frame"/>
+
+    <!-- D435i IMU frame. The original D435 body is reused, with the IMU
+         colocated at the camera body center for simulation stability. -->
+    <joint name="${sensor_name}_imu_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="${sensor_name}_link"/>
+      <child link="${sensor_name}_imu_frame"/>
+    </joint>
+    <link name="${sensor_name}_imu_frame"/>
 
     <!-- gazebo plugin -->
 
@@ -136,8 +145,8 @@
             <format>RGB_INT8</format>
           </image>
           <clip>
-            <near>0.1</near>
-            <far>100</far>
+            <near>0.3</near>
+            <far>10.0</far>
           </clip>
           <noise>
             <type>gaussian</type>
@@ -146,59 +155,15 @@
           </noise>
         </camera>
         <always_on>1</always_on>
-        <update_rate>30</update_rate>
+        <update_rate>15</update_rate>
         <visualize>1</visualize>
-      </sensor>
-      <sensor name="${sensor_name}_ired1" type="camera">
-        <camera name="${sensor_name}">
-          <horizontal_fov>${85.2*deg_to_rad}</horizontal_fov>
-          <image>
-            <width>1280</width>
-            <height>720</height>
-            <format>L_INT8</format>
-          </image>
-          <clip>
-            <near>0.1</near>
-            <far>100</far>
-          </clip>
-          <noise>
-            <type>gaussian</type>
-            <mean>0.0</mean>
-            <stddev>0.05</stddev>
-          </noise>
-        </camera>
-        <always_on>1</always_on>
-        <update_rate>90</update_rate>
-        <visualize>0</visualize>
-      </sensor>
-      <sensor name="${sensor_name}_ired2" type="camera">
-        <camera name="${sensor_name}">
-          <horizontal_fov>${85.2*deg_to_rad}</horizontal_fov>
-          <image>
-            <width>1280</width>
-            <height>720</height>
-            <format>L_INT8</format>
-          </image>
-          <clip>
-            <near>0.1</near>
-            <far>100</far>
-          </clip>
-          <noise>
-            <type>gaussian</type>
-            <mean>0.0</mean>
-            <stddev>0.05</stddev>
-          </noise>
-        </camera>
-        <always_on>1</always_on>
-        <update_rate>90</update_rate>
-        <visualize>0</visualize>
       </sensor>
       <sensor name="${sensor_name}_depth" type="depth">
         <camera name="${sensor_name}">
           <horizontal_fov>${85.2*deg_to_rad}</horizontal_fov>
           <image>
-            <width>1280</width>
-            <height>720</height>
+            <width>640</width>
+            <height>480</height>
           </image>
           <clip>
             <near>0.1</near>
@@ -211,8 +176,75 @@
           </noise>
         </camera>
         <always_on>1</always_on>
-        <update_rate>90</update_rate>
+        <update_rate>15</update_rate>
         <visualize>0</visualize>
+      </sensor>
+    </gazebo>
+
+    <gazebo reference="${sensor_name}_infrared1_frame">
+      <sensor name="${sensor_name}_ired1" type="camera">
+        <camera name="${sensor_name}_ired1">
+          <horizontal_fov>${85.2*deg_to_rad}</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>L_INT8</format>
+          </image>
+          <clip>
+            <near>0.3</near>
+            <far>10.0</far>
+          </clip>
+        </camera>
+        <always_on>1</always_on>
+        <update_rate>15</update_rate>
+        <visualize>0</visualize>
+      </sensor>
+    </gazebo>
+
+    <gazebo reference="${sensor_name}_infrared2_frame">
+      <sensor name="${sensor_name}_ired2" type="camera">
+        <camera name="${sensor_name}_ired2">
+          <horizontal_fov>${85.2*deg_to_rad}</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>L_INT8</format>
+          </image>
+          <clip>
+            <near>0.3</near>
+            <far>10.0</far>
+          </clip>
+        </camera>
+        <always_on>1</always_on>
+        <update_rate>15</update_rate>
+        <visualize>0</visualize>
+      </sensor>
+    </gazebo>
+
+    <gazebo reference="${sensor_name}_imu_frame">
+      <sensor name="${sensor_name}_imu" type="imu">
+        <always_on>true</always_on>
+        <update_rate>200</update_rate>
+        <imu>
+          <angular_velocity>
+            <x><noise type="gaussian"><mean>0.0</mean><stddev>0.0005</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0.0</mean><stddev>0.0005</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0.0</mean><stddev>0.0005</stddev></noise></z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev></noise></z>
+          </linear_acceleration>
+        </imu>
+        <plugin name="${sensor_name}_imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+          <ros>
+            <namespace>/</namespace>
+            <remapping>~/out:=/${sensor_name}/imu/data</remapping>
+          </ros>
+          <initial_orientation_as_reference>false</initial_orientation_as_reference>
+          <frame_name>${sensor_name}_imu_frame</frame_name>
+        </plugin>
       </sensor>
     </gazebo>
 
@@ -222,22 +254,22 @@
         <depthUpdateRate>${rate}</depthUpdateRate>
         <colorUpdateRate>${rate}</colorUpdateRate>
         <infraredUpdateRate>${rate}</infraredUpdateRate>
-        <depthTopicName>depth/image_raw</depthTopicName>
-        <depthCameraInfoTopicName>depth/camera_info</depthCameraInfoTopicName>
-        <colorTopicName>color/image_raw</colorTopicName>
-        <colorCameraInfoTopicName>color/camera_info</colorCameraInfoTopicName>
-        <infrared1TopicName>infra1/image_raw</infrared1TopicName>
-        <infrared1CameraInfoTopicName>infra1/camera_info</infrared1CameraInfoTopicName>
-        <infrared2TopicName>infra2/image_raw</infrared2TopicName>
-        <infrared2CameraInfoTopicName>infra2/camera_info</infrared2CameraInfoTopicName>
+        <depthTopicName>${sensor_name}/depth/image_raw</depthTopicName>
+        <depthCameraInfoTopicName>${sensor_name}/depth/camera_info</depthCameraInfoTopicName>
+        <colorTopicName>${sensor_name}/color/image_raw</colorTopicName>
+        <colorCameraInfoTopicName>${sensor_name}/color/camera_info</colorCameraInfoTopicName>
+        <infrared1TopicName>${sensor_name}/infra1/image_raw</infrared1TopicName>
+        <infrared1CameraInfoTopicName>${sensor_name}/infra1/camera_info</infrared1CameraInfoTopicName>
+        <infrared2TopicName>${sensor_name}/infra2/image_raw</infrared2TopicName>
+        <infrared2CameraInfoTopicName>${sensor_name}/infra2/camera_info</infrared2CameraInfoTopicName>
         <colorOpticalframeName>${sensor_name}_color_optical_frame</colorOpticalframeName>
         <depthOpticalframeName>${sensor_name}_depth_optical_frame</depthOpticalframeName>
         <infrared1OpticalframeName>${sensor_name}_infrared1_optical_frame</infrared1OpticalframeName>
         <infrared2OpticalframeName>${sensor_name}_infrared2_optical_frame</infrared2OpticalframeName>
-        <rangeMinDepth>0.2</rangeMinDepth>
-        <rangeMaxDepth>10.0</rangeMaxDepth>
-        <pointCloud>false</pointCloud>
-        <pointCloudTopicName>depth/color/points</pointCloudTopicName>
+        <rangeMinDepth>0.3</rangeMinDepth>
+        <rangeMaxDepth>8.0</rangeMaxDepth>
+        <pointCloud>true</pointCloud>
+        <pointCloudTopicName>${sensor_name}/depth/color/points</pointCloudTopicName>
         <pointCloudCutoff>0.25</pointCloudCutoff>
         <pointCloudCutoffMax>9.0</pointCloudCutoffMax>
       </plugin>
@@ -402,10 +434,10 @@
                       <width>640</width>
                       <height>480</height>
               </image>
-              <clip>
-                      <near>0.1</near>
-                      <far>100</far>
-              </clip>
+<clip>
+            <near>0.3</near>
+            <far>8.0</far>
+          </clip>
               <noise>
                       <type>gaussian</type>
                       <mean>0.0</mean>
